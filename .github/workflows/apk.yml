@@ -1,1 +1,29 @@
-
+name: Build APK
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: 20}
+      - uses: actions/setup-java@v4
+        with: {distribution: temurin, java-version: 21}
+      - run: npm install
+      - run: npx cap add android
+      - run: npx cap sync android
+      - name: Build release
+        run: cd android && chmod +x gradlew && ./gradlew assembleRelease
+      - name: Sign APK
+        run: |
+          BT=$(ls -d $ANDROID_HOME/build-tools/* | sort -V | tail -1)
+          keytool -genkeypair -keystore ks.jks -alias cp -keyalg RSA -keysize 2048 -validity 10000 -storepass cortes2026 -keypass cortes2026 -dname "CN=Cortes Pro, O=Cortes Pro"
+          $BT/zipalign -p 4 android/app/build/outputs/apk/release/app-release-unsigned.apk aligned.apk
+          $BT/apksigner sign --ks ks.jks --ks-pass pass:cortes2026 --out cortes-pro.apk aligned.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: cortes-pro-apk
+          path: cortes-pro.apk
