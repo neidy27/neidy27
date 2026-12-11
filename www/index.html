@@ -24,10 +24,9 @@ const m=n=>n.toLocaleString('es',{minimumFractionDigits:2,maximumFractionDigits:
 const esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const wrap=(t,n)=>{const o=[];let l='';String(t).split(' ').forEach(w=>{if((l+' '+w).length>n){o.push(l);l=w}else l=l?l+' '+w:w});o.push(l);return o};
 
-// Se eliminó el tipo de corte redundante "Hoja"
 const RL={cab:'Cabezal',riel:'Riel',lat:'Lateral',llav:'Llavín',eng:'Enganche'};
 const pc=(n,r,b,f,o,q)=>({n,r,b,f,o,q}),ac=(n,k,v)=>({n,k,v});
-const defLeafAdj=()=>({1:0,2:0,3:.5,4:1,5:1.5});
+const defLeafAdj=()=>({1:0,2:0,3:1.125,4:2.25,5:3.375});
 const mk=(id,n,co,lo,gw,gh)=>({
   id,n,bar:240,sh:[130,84],pp:0,
   leafAdj:defLeafAdj(),
@@ -129,21 +128,34 @@ const addVC=()=>{const n=$('#vcn').value.trim();if(!n)return;D.vcx['x'+Date.now(
 
 function fig(p,w,x,y,W,H,det){
   const nLeaves=leavesOf(w);
-  const ls={};L(p,w).forEach(c=>{if(c.r)(ls[c.r]=ls[c.r]||[]).push(c)});
-  const lb=(r,t)=>ls[r]?`${t||RL[r]} ${[...new Set(ls[r].map(c=>fr(c.l)))].join(' / ')}`:'';
-  const nm=(k,d)=>(p.lab&&p.lab[k])||d,g=gl(p,w),vc=vcf(w.c);
+  const ls={};
+  L(p,w).forEach(c=>{
+    if(c.r)(ls[c.r]=ls[c.r]||[]).push(c);
+    const nl=(c.n||'').toLowerCase();
+    if(nl.includes('cierre'))(ls.cierre=ls.cierre||[]).push(c);
+  });
 
-  const padX=det?116:30, padTop=det?34:20, padBot=det?34:16;
+  const lb=(r,t)=>{
+    const arr=ls[r];
+    if(!arr||!arr.length)return '';
+    const meds=[...new Set(arr.map(c=>fr(c.l)))].join(' / ');
+    return `${t||RL[r]||r} ${meds}`;
+  };
+
+  const nm=(k,d)=>(p.lab&&p.lab[k])||d;
+  const g=gl(p,w),vc=vcf(w.c);
+
+  const padX=det?132:34, padTop=det?38:22, padBot=det?42:18;
   const s=Math.min(Math.max(.1,(W-padX)/Math.max(1,w.w)),Math.max(.1,(H-padTop-padBot)/Math.max(1,w.h)));
   const fw=w.w*s,fh=w.h*s;
   const ox=x+(W-fw)/2,oy=y+padTop;
-  const tk=Math.max(2,Math.min(10,2.2*s));
-  const iw=Math.max(8,fw-2*tk),ih=Math.max(8,fh-2*tk);
-  const sw=iw/nLeaves,bt=Math.max(2,Math.min(7,1.6*s));
+  const tk=Math.max(3,Math.min(11,2.4*s));
+  const iw=Math.max(10,fw-2*tk),ih=Math.max(10,fh-2*tk);
+  const sw=iw/nLeaves,bt=Math.max(2.5,Math.min(7,1.7*s));
 
   const minDim=Math.min(sw,ih);
-  const fzBase=Math.max(7.5,Math.min(11,minDim*.15));
-  const fzCota=Math.max(8.5,Math.min(12,Math.min(W,H)*.032));
+  const fzBase=Math.max(7.5,Math.min(10.5,minDim*.13));
+  const fzCota=Math.max(8,Math.min(11.5,Math.min(W,H)*.029));
 
   const T=(t,a,b,rot,sz)=>t?`<text ${rot?`transform="translate(${a} ${b}) rotate(-90)"`:`x="${a}" y="${b}"`} font-size="${sz}" text-anchor="middle" fill="#111" stroke="#fff" stroke-width="3" paint-order="stroke" stroke-linejoin="round">${esc(t)}</text>`:'';
 
@@ -151,27 +163,48 @@ function fig(p,w,x,y,W,H,det){
 
   for(let k=0;k<nLeaves;k++){
     const X=ox+tk+k*sw,cx=X+sw/2,gy=oy+tk+bt;
-    const gw=Math.max(4,sw-2*bt),gh=Math.max(4,ih-2*bt);
+    const gw=Math.max(5,sw-2*bt),gh=Math.max(5,ih-2*bt);
     const code=nLeaves===1?'F':(k===nLeaves-1?'O':'X');
+
     o+=`<rect x="${X}" y="${oy+tk}" width="${sw}" height="${ih}" fill="#d5d9de" stroke="#555"/><rect x="${X+bt}" y="${gy}" width="${gw}" height="${gh}" fill="${vc[1]}" stroke="${vc[2]}"/>`;
+
     if(det){
       const lines=[];
-      if(sw>=34&&gh>=22)lines.push(code);
-      if(sw>=48&&gh>=42)lines.push(`${fr(g.w)}×${fr(g.h)}`);
+      if(sw>=28&&gh>=18)lines.push(code);
+      if(sw>=44&&gh>=36)lines.push(`Cristal ${fr(g.w)}×${fr(g.h)}`);
       lines.forEach((txt,idx)=>{
-        const ty=gy+Math.min(gh-4,14+idx*(fzBase+2));
-        if(ty>gy+4)o+=T(txt,cx,ty,0,fzBase);
+        const ty=gy+Math.min(gh-4,13+idx*(fzBase+2));
+        if(ty>gy+3)o+=T(txt,cx,ty,0,fzBase);
       });
+
+      if(nLeaves>1&&k<nLeaves-1&&ih>=36){
+        const engTxt=lb('eng',nm('eng','Enganche'));
+        if(engTxt)o+=T(engTxt,X+sw,oy+fh/2,1,Math.max(7,fzBase-1));
+      }
+      if(k===0&&ih>=36){
+        const llavTxt=lb('llav',nm('llav','Llavín'));
+        if(llavTxt)o+=T(llavTxt,X+bt+6,oy+fh/2,1,Math.max(7,fzBase-1));
+      }
+      if(k===nLeaves-1&&ih>=36){
+        const cierreTxt=lb('cierre','Cierre');
+        if(cierreTxt)o+=T(cierreTxt,X+sw-bt-6,oy+fh/2,1,Math.max(7,fzBase-1));
+      }
     }else if(sw>=18&&gh>=14){
       o+=T(code,cx,oy+fh/2+fzBase*.35,0,fzBase);
     }
   }
 
   if(det){
-    o+=T(lb('cab',nm('mA','Cabezal')),ox+fw/2,oy-8,0,fzCota);
-    o+=T(lb('riel',nm('mB','Riel')),ox+fw/2,oy+fh+14,0,fzCota);
-    o+=T(`${lb('lat',nm('lat','Lateral'))} · ${nLeaves}H`,ox-10,oy+fh/2,1,fzCota);
-    if(fw>110)o+=T(`Cristal ${fr(g.w)}×${fr(g.h)} (${nLeaves*g.q}p)`,ox+fw/2,oy+fh+26,0,Math.max(8,fzCota-1));
+    const cabTxt=lb('cab',nm('mA','Cabezal'));
+    const rielTxt=lb('riel',nm('mB','Riel'));
+    const latTxt=lb('lat',nm('lat','Lateral'));
+    const criResumen=`Cristal (${vc[0]}): ${fr(g.w)} × ${fr(g.h)} (${nLeaves*g.q} pzas)`;
+
+    if(cabTxt)o+=T(cabTxt,ox+fw/2,oy-9,0,fzCota);
+    if(rielTxt)o+=T(rielTxt,ox+fw/2,oy+fh+13,0,fzCota);
+    if(latTxt)o+=T(`${latTxt} · ${nLeaves}H`,ox-11,oy+fh/2,1,fzCota);
+    if(latTxt&&nLeaves>1)o+=T(latTxt,ox+fw+12,oy+fh/2,1,fzCota);
+    o+=T(criResumen,ox+fw/2,oy+fh+26,0,Math.max(8,fzCota-.5));
   }else{
     o+=T(fr(w.w),ox+fw/2,oy-5,0,fzCota);
     o+=T(fr(w.h),ox-6,oy+fh/2,1,fzCota);
