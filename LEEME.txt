@@ -1,9 +1,0 @@
-APK SIN INSTALAR NADA (GitHub gratis)
-1. Crea cuenta en github.com y un repositorio nuevo (privado o publico).
-2. Sube TODO el contenido de esta carpeta (incluida .github) con "Add file > Upload files".
-3. Ve a la pestana Actions > "Build APK" > Run workflow (tarda ~5 min).
-4. Entra a la ejecucion terminada, baja "cortes-pro-apk" (zip) y dentro esta app-debug.apk.
-5. Pasalo al telefono, abrelo y permite "instalar apps desconocidas".
-
-CAMBIAR LA APP: edita www/index.html y vuelve a subirlo; se genera un APK nuevo.
-Para publicar en Play Store hace falta firmar un APK release (te ayudo si lo necesitas).
