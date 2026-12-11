@@ -121,7 +121,7 @@ const RO=[['','Otra'],['cab','Cabezal'],['riel','Riel'],['lat','Lateral'],['llav
 const LBD={mA:'Cabezal (riel arriba)',mB:'Riel abajo',lat:'Lateral',llav:'Llavín',eng:'Enganche'},LBN={mA:'Marco arriba',mB:'Marco abajo',lat:'Lado del marco',llav:'Lado de la hoja',eng:'Centro (enganche)'};
 function Per(){$('#app').innerHTML=`<div class="card"><button onclick="const c=JSON.parse(JSON.stringify(D.pf[0]));c.id='p'+Date.now();c.n='Nuevo perfil';D.pf.push(c);sv();Per()">+ Nuevo perfil de ventana</button><p class="sm">Edita medidas, ajustes de 1 a 5 hojas, piezas y accesorios. Los valores de P-92 y P-65 salen de tus resúmenes de corte.</p></div>`+D.pf.map((p,i)=>{const b=`pf.${i}`;return `<details class="card"><summary>${esc(p.n)}</summary>${inp('Nombre del perfil',p.n,`SET('${b}.n',this.value,1)`,'text')}<div class="row">${inp('Barra (pulg)',p.bar,`SET('${b}.bar',this.value)`)}${inp('Plancha vidrio ancho',p.sh[0],`SET('${b}.sh.0',this.value)`)}${inp('alto',p.sh[1],`SET('${b}.sh.1',this.value)`)}${inp('Precio/pie²',p.pp||'',`SET('${b}.pp',this.value)`)}</div><h3>Ajuste de ancho según hojas (1 a 5)</h3><div class="row">${[1,2,3,4,5].map(n=>inp(`${n}H desc.`,fr((p.leafAdj&&p.leafAdj[n])||0),`if(!D.pf[${i}].leafAdj)D.pf[${i}].leafAdj=defLeafAdj();SET('${b}.leafAdj.${n}',this.value)`)).join('')}</div><h3>Nombres en el dibujo</h3><div class="g">${Object.keys(LBD).map(k=>`<div style="width:48%">${inp(LBN[k],(p.lab&&p.lab[k])||LBD[k],`if(!D.pf[${i}].lab)D.pf[${i}].lab={};SET('${b}.lab.${k}',this.value,1)`,'text')}</div>`).join('')}</div><h3>Piezas: largo = medida × factor + descuento</h3>${p.pcs.map((c,j)=>`<div class="row">${inp('Pieza',c.n,`SET('${b}.pcs.${j}.n',this.value,1)`,'text')}<button class="x" onclick="D.pf[${i}].pcs.splice(${j},1);sv();Per()">✕</button></div><div class="row"><label>Función${sel(`${b}.pcs.${j}.r`,RO,c.r)}</label><label>Base${sel(`${b}.pcs.${j}.b`,BO,c.b)}</label>${inp('Factor',c.f,`SET('${b}.pcs.${j}.f',this.value)`)}${inp('Desc.',fr(c.o),`SET('${b}.pcs.${j}.o',this.value)`)}${inp('Cant.',c.q,`SET('${b}.pcs.${j}.q',this.value)`)}</div>`).join('')}<button onclick="D.pf[${i}].pcs.push(pc('Pieza','','W',1,0,1));sv();Per()">+ Pieza</button><h3>Vidrio (cristal)</h3><div class="row">${inp('Ancho × factor (2H)',p.gl.wf,`SET('${b}.gl.wf',this.value)`)}${inp('Desc. ancho',fr(p.gl.wo),`SET('${b}.gl.wo',this.value)`)}${inp('Desc. alto',fr(p.gl.ho),`SET('${b}.gl.ho',this.value)`)}${inp('Cant. / hoja',p.gl.q,`SET('${b}.gl.q',this.value)`)}</div><h3>Accesorios</h3>${p.ac.map((a,j)=>`<div class="row">${inp('Accesorio',a.n,`SET('${b}.ac.${j}.n',this.value,1)`,'text')}<label>Tipo${sel(`${b}.ac.${j}.k`,KO,a.k)}</label>${inp('Cant.',a.v,`SET('${b}.ac.${j}.v',this.value)`)}<button class="x" onclick="D.pf[${i}].ac.splice(${j},1);sv();Per()">✕</button></div>`).join('')}<button onclick="D.pf[${i}].ac.push(ac('Accesorio','q',1));sv();Per()">+ Accesorio</button> <button onclick="const c=JSON.parse(JSON.stringify(D.pf[${i}]));c.id='p'+Date.now();c.n+=' copia';D.pf.push(c);sv();Per()">Duplicar</button> <button class="x" onclick="if(D.pf.length>1){const id=D.pf[${i}].id;D.pf.splice(${i},1);D.w.forEach(w=>{if(w.p==id)w.p=D.pf[0].id});sv();Per()}">Borrar perfil</button></details>`}).join('')}
 
-/* ---------- DIBUJO ADAPTATIVO ---------- */
+/* ---------- DIBUJO INTERIOR COMPLETO ---------- */
 const VC={natural:['Natural','#a9d8f5','#2b7fb3'],bronce:['Bronce','#c9a47c','#8a6a45'],gris:['Gris / humo','#a3adb5','#5f6b75'],azul:['Azul','#7fa9dd','#2f5f9e'],verde:['Verde','#8fcf9f','#3b8a52'],esmerilado:['Esmerilado','#e9eff2','#9aa7ae']};
 D.vcx=D.vcx||{};const VCA=()=>({...VC,...D.vcx}),vcf=k=>VCA()[k]||VC.natural;
 const addVC=()=>{const n=$('#vcn').value.trim();if(!n)return;D.vcx['x'+Date.now()]=[n,$('#vcc').value,'#4a5560'];sv();Med()};
@@ -145,69 +145,76 @@ function fig(p,w,x,y,W,H,det){
   const nm=(k,d)=>(p.lab&&p.lab[k])||d;
   const g=gl(p,w),vc=vcf(w.c);
 
-  const padX=det?132:34, padTop=det?38:22, padBot=det?42:18;
+  const padX=det?36:24, padTop=det?24:18, padBot=det?24:16;
   const s=Math.min(Math.max(.1,(W-padX)/Math.max(1,w.w)),Math.max(.1,(H-padTop-padBot)/Math.max(1,w.h)));
   const fw=w.w*s,fh=w.h*s;
   const ox=x+(W-fw)/2,oy=y+padTop;
-  const tk=Math.max(3,Math.min(11,2.4*s));
-  const iw=Math.max(10,fw-2*tk),ih=Math.max(10,fh-2*tk);
-  const sw=iw/nLeaves,bt=Math.max(2.5,Math.min(7,1.7*s));
+  const tk=Math.max(5,Math.min(14,2.8*s));
+  const iw=Math.max(12,fw-2*tk),ih=Math.max(12,fh-2*tk);
+  const sw=iw/nLeaves,bt=Math.max(4,Math.min(10,2.2*s));
 
   const minDim=Math.min(sw,ih);
-  const fzBase=Math.max(7.5,Math.min(10.5,minDim*.13));
-  const fzCota=Math.max(8,Math.min(11.5,Math.min(W,H)*.029));
+  const fzBase=Math.max(7,Math.min(10.5,minDim*.13));
+  const fzEdge=Math.max(7,Math.min(10,Math.min(fw,ih)*.11));
 
   const T=(t,a,b,rot,sz)=>t?`<text ${rot?`transform="translate(${a} ${b}) rotate(-90)"`:`x="${a}" y="${b}"`} font-size="${sz}" text-anchor="middle" fill="#111" stroke="#fff" stroke-width="3" paint-order="stroke" stroke-linejoin="round">${esc(t)}</text>`:'';
 
   let o=`<rect x="${ox}" y="${oy}" width="${fw}" height="${fh}" fill="#d5d9de" stroke="#555" stroke-width="1.5"/><rect x="${ox+tk}" y="${oy+tk}" width="${iw}" height="${ih}" fill="#fff" stroke="#888"/>`;
 
+  const cabTxt=lb('cab',nm('mA','Cabezal'));
+  const rielTxt=lb('riel',nm('mB','Riel'));
+  const latTxt=lb('lat',nm('lat','Lateral'));
+  const llavTxt=lb('llav',nm('llav','Llavín'));
+  const engTxt=lb('eng',nm('eng','Enganche'));
+  const cierreTxt=lb('cierre','Cierre');
+
+  if(det){
+    // Cabezal arriba y riel/cabezal abajo por dentro del marco en ambas partes
+    if(cabTxt)o+=T(cabTxt,ox+fw/2,oy+tk-2,0,fzEdge);
+    if(rielTxt)o+=T(rielTxt,ox+fw/2,oy+fh-3,0,fzEdge);
+    // Lateral en ambos lados por dentro del marco
+    if(latTxt){
+      o+=T(latTxt,ox+tk-2,oy+fh/2,1,fzEdge);
+      o+=T(latTxt,ox+fw-3,oy+fh/2,1,fzEdge);
+    }
+  }else{
+    o+=T(fr(w.w),ox+fw/2,oy+tk-2,0,fzEdge);
+    o+=T(fr(w.h),ox+tk-2,oy+fh/2,1,fzEdge);
+  }
+
   for(let k=0;k<nLeaves;k++){
     const X=ox+tk+k*sw,cx=X+sw/2,gy=oy+tk+bt;
-    const gw=Math.max(5,sw-2*bt),gh=Math.max(5,ih-2*bt);
+    const gw=Math.max(6,sw-2*bt),gh=Math.max(6,ih-2*bt);
     const code=nLeaves===1?'F':(k===nLeaves-1?'O':'X');
 
     o+=`<rect x="${X}" y="${oy+tk}" width="${sw}" height="${ih}" fill="#d5d9de" stroke="#555"/><rect x="${X+bt}" y="${gy}" width="${gw}" height="${gh}" fill="${vc[1]}" stroke="${vc[2]}"/>`;
 
     if(det){
-      const lines=[];
-      if(sw>=28&&gh>=18)lines.push(code);
-      if(sw>=44&&gh>=36)lines.push(`Cristal ${fr(g.w)}×${fr(g.h)}`);
-      lines.forEach((txt,idx)=>{
-        const ty=gy+Math.min(gh-4,13+idx*(fzBase+2));
-        if(ty>gy+3)o+=T(txt,cx,ty,0,fzBase);
-      });
-
-      if(nLeaves>1&&k<nLeaves-1&&ih>=36){
-        const engTxt=lb('eng',nm('eng','Enganche'));
-        if(engTxt)o+=T(engTxt,X+sw,oy+fh/2,1,Math.max(7,fzBase-1));
+      // Riel/cabezal interior superior e inferior de cada hoja
+      if(rielTxt&&sw>=46&&gh>=26){
+        o+=T(rielTxt,cx,gy+fzBase+1,0,Math.max(7,fzBase-1));
+        o+=T(rielTxt,cx,gy+gh-3,0,Math.max(7,fzBase-1));
       }
-      if(k===0&&ih>=36){
-        const llavTxt=lb('llav',nm('llav','Llavín'));
-        if(llavTxt)o+=T(llavTxt,X+bt+6,oy+fh/2,1,Math.max(7,fzBase-1));
+      // Cristal con nombre y medida dentro de cada hoja
+      if(sw>=34&&gh>=34){
+        o+=T(`${code} · Cristal ${fr(g.w)}×${fr(g.h)}`,cx,gy+gh/2+fzBase*.35,0,fzBase);
+      }else if(sw>=18&&gh>=14){
+        o+=T(code,cx,gy+gh/2+fzBase*.35,0,fzBase);
       }
-      if(k===nLeaves-1&&ih>=36){
-        const cierreTxt=lb('cierre','Cierre');
-        if(cierreTxt)o+=T(cierreTxt,X+sw-bt-6,oy+fh/2,1,Math.max(7,fzBase-1));
+      // Enganche, llavín y cierre en ambas hojas/lados correspondientes
+      if(nLeaves>1&&k<nLeaves-1&&gh>=36&&engTxt){
+        o+=T(engTxt,X+sw-1,gy+gh/2,1,Math.max(7,fzBase-1));
+      }
+      if(k===0&&gh>=36&&llavTxt){
+        o+=T(llavTxt,X+bt+fzBase,gy+gh/2,1,Math.max(7,fzBase-1));
+      }
+      if(k===nLeaves-1&&gh>=36){
+        if(cierreTxt)o+=T(cierreTxt,X+sw-bt-2,gy+gh/2,1,Math.max(7,fzBase-1));
+        else if(llavTxt)o+=T(llavTxt,X+sw-bt-2,gy+gh/2,1,Math.max(7,fzBase-1));
       }
     }else if(sw>=18&&gh>=14){
       o+=T(code,cx,oy+fh/2+fzBase*.35,0,fzBase);
     }
-  }
-
-  if(det){
-    const cabTxt=lb('cab',nm('mA','Cabezal'));
-    const rielTxt=lb('riel',nm('mB','Riel'));
-    const latTxt=lb('lat',nm('lat','Lateral'));
-    const criResumen=`Cristal (${vc[0]}): ${fr(g.w)} × ${fr(g.h)} (${nLeaves*g.q} pzas)`;
-
-    if(cabTxt)o+=T(cabTxt,ox+fw/2,oy-9,0,fzCota);
-    if(rielTxt)o+=T(rielTxt,ox+fw/2,oy+fh+13,0,fzCota);
-    if(latTxt)o+=T(`${latTxt} · ${nLeaves}H`,ox-11,oy+fh/2,1,fzCota);
-    if(latTxt&&nLeaves>1)o+=T(latTxt,ox+fw+12,oy+fh/2,1,fzCota);
-    o+=T(criResumen,ox+fw/2,oy+fh+26,0,Math.max(8,fzCota-.5));
-  }else{
-    o+=T(fr(w.w),ox+fw/2,oy-5,0,fzCota);
-    o+=T(fr(w.h),ox-6,oy+fh/2,1,fzCota);
   }
   return o;
 }
